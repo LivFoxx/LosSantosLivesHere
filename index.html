@@ -223,13 +223,13 @@ function upcoming(who){var t=iso(new Date());return ST.ev.filter(function(e){ret
 
 function route(){
   if(!validSess()){setMe(null);lock();return}
-  var h=(location.hash||'#home').slice(1),nh=h;if(h==='kyra-reports')nh='kyra';else if(h==='home-users'||h==='home-backup'){nh='home';if(!isOwner())h=nh='home'}else if(!TABS.some(function(t){return t[0]===h})){h='home';nh='home'}
+  var h=(location.hash||'#home').slice(1),nh=h;if(h==='kyra-reports'){nh='kyra';if(!isOwner())h='kyra'}else if(h==='home-users'||h==='home-backup'){nh='home';if(!isOwner())h=nh='home'}else if(!TABS.some(function(t){return t[0]===h})){h='home';nh='home'}
   document.getElementById('nav').innerHTML=TABS.map(function(t){return '<a href="#'+t[0]+'" class="'+(t[0]===nh?'on':'')+'" style="--c:'+(P[t[0]]?P[t[0]].c:'var(--g)')+'">'+t[1]+'</a>'}).join('')+'<span style="flex:1"></span><button class="chip" id="so">Sign out ('+esc(me())+')</button>';
   $('so').onclick=function(){setMe(null);route()};
   var a=document.getElementById('app');
   document.documentElement.style.setProperty('--accent',P[nh]?P[nh].c:'var(--i)');
   if(h==='home')home(a);else if(h==='calendar')calendar(a);else if(h==='kyra-reports')reportsPage(a);else if(h==='home-users')usersPage(a);else if(h==='home-backup')backupPage(a);else profile(a,h);
-  if(nh==='kyra')a.insertAdjacentHTML('afterbegin','<div class="sub"><a href="#kyra" class="'+(h==='kyra'?'on':'')+'">Profile</a><a href="#kyra-reports" class="'+(h==='kyra-reports'?'on':'')+'">Reports</a></div>');
+  if(nh==='kyra'&&isOwner())a.insertAdjacentHTML('afterbegin','<div class="sub"><a href="#kyra" class="'+(h==='kyra'?'on':'')+'">Profile</a><a href="#kyra-reports" class="'+(h==='kyra-reports'?'on':'')+'">Reports</a></div>');
   if(nh==='home'&&isOwner())a.insertAdjacentHTML('afterbegin','<div class="sub"><a href="#home" class="'+(h==='home'?'on':'')+'">Home</a><a href="#home-users" class="'+(h==='home-users'?'on':'')+'">Users</a><a href="#home-backup" class="'+(h==='home-backup'?'on':'')+'">Backup</a></div>');
 }
 
@@ -271,10 +271,10 @@ function schedHtml(k){
 function profile(a,k){
   var p=P[k],ups=upcoming(k).slice(0,8);
   a.innerHTML='<div class="wm" style="background-image:url('+LOGO[k]+')"></div><div class="prof"><div><div class="pic" id="pic" '+(picOf(k)?'style="background-image:url('+picOf(k)+')"':'')+'>'+(picOf(k)?'':'No photo yet')+'</div>'+
-  '<label for="pf">Change photo</label><input type="file" id="pf" accept="image/*">'+schedHtml(k)+'</div>'+
+  (isOwner()?'<label for="pf">Change photo</label><input type="file" id="pf" accept="image/*">':'')+schedHtml(k)+'</div>'+
   '<div><h1 class="script">'+p.n+'</h1><div class="role">'+p.role+' at '+p.org+'</div><div class="tag">'+p.full+' – '+p.tag+'</div>'+
   secHtml(k)+'</div></div>';
-  document.getElementById('pf').onchange=function(){shrink(this.files[0],700,function(u){ST.pics[k]=u;save();route()})};
+  var pfi=document.getElementById('pf');if(pfi)pfi.onchange=function(){shrink(this.files[0],700,function(u){ST.pics[k]=u;save();route()})};
 }
 
 function shrink(file,max,cb){
@@ -288,7 +288,7 @@ function shrink(file,max,cb){
 
 var cur=null,curImg='';
 var $=function(i){return document.getElementById(i)};
-function showImg(){$('f-prev').hidden=!curImg;$('f-rm').hidden=!curImg;if(curImg)$('f-prev').src=curImg}
+function showImg(){$('f-prev').hidden=!curImg;$('f-rm').hidden=!curImg||!isOwner();if(curImg)$('f-prev').src=curImg}
 function openEv(id,date,who){
   var e=id?ST.ev.filter(function(x){return x.id===id})[0]:null;cur=e;curImg=e?e.img||'':'';
   $('dt').textContent=e?'Edit event':'New event';
@@ -297,7 +297,7 @@ function openEv(id,date,who){
   $('f-time').value=e?e.time||'':'';
   $('f-who').value=e?e.who:(who||'all');
   $('f-notes').value=e?e.notes||'':'';
-  $('f-img').value='';$('f-del').hidden=!e;showImg();
+  $('f-img').value='';$('f-del').hidden=!e;showImg();var ow=isOwner();$('f-img').hidden=!ow;document.querySelector('label[for="f-img"]').hidden=!ow;
   $('dlg').showModal();
 }
 $('f-img').onchange=function(){shrink(this.files[0],800,function(u){curImg=u;showImg()})};
@@ -341,11 +341,11 @@ function lkNorm(u){u=u.trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='htt
 function secHtml(k){
   var L=(ST.links&&ST.links[k])||[],R=(ST.refs&&ST.refs[k])||[],g={},o=[];
   L.forEach(function(l){var n=l.group||'Links';if(!g[n]){g[n]=[];o.push(n)}g[n].push(l)});
-  var h='<div class="bar" style="margin-top:6px"><h2 class="sec" style="margin:0">Links</h2><button class="btn" style="margin-left:auto" data-addlink="'+k+'">Add link</button></div>';
+  var h='<div class="bar" style="margin-top:6px"><h2 class="sec" style="margin:0">Links</h2>'+(isOwner()?'<button class="btn" style="margin-left:auto" data-addlink="'+k+'">Add link</button>':'')+'</div>';
   h+=o.length?o.map(function(n){return '<div class="gh">'+esc(n)+'</div><div class="lks">'+g[n].map(function(l){
-    return '<div class="lkw" style="--c:'+P[k].c+'"><a class="lk" href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer"><span class="lt">'+esc(l.name.charAt(0).toUpperCase())+'</span><span><b>'+esc(l.name)+'</b></span></a><button class="lkx" data-le="'+l.id+'" data-k="'+k+'" aria-label="Edit '+esc(l.name)+'">\u270E</button></div>'}).join('')+'</div>'}).join(''):'<div class="empty">No links yet. Add one to keep it handy.</div>';
-  if(k==='kyra')h+='<div class="bar" style="margin-top:26px"><h2 class="sec" style="margin:0">Reports</h2></div><div class="lks" style="margin-top:10px">'+[0,1].map(function(i){var t=tplGet(k,i);return '<div class="lkw" style="--c:'+P[k].c+'"><button class="lk tl" data-tpl="'+i+'" data-k="'+k+'"><span class="lt">'+(i+1)+'</span><span><b>'+esc(t.name)+'</b><small>Fills in today’s date</small></span></button></div>'}).join('')+'</div>';
-  h+='<div class="bar" style="margin-top:26px"><h2 class="sec" style="margin:0">Reference</h2><label class="btn ghost" style="margin:0 0 0 auto;cursor:pointer">Add image<input type="file" accept="image/*" data-refadd="'+k+'" hidden></label></div>';
+    return '<div class="lkw" style="--c:'+P[k].c+'"><a class="lk" href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer"><span class="lt">'+esc(l.name.charAt(0).toUpperCase())+'</span><span><b>'+esc(l.name)+'</b></span></a>'+(isOwner()?'<button class="lkx" data-le="'+l.id+'" data-k="'+k+'" aria-label="Edit '+esc(l.name)+'">\u270E</button>':'')+'</div>'}).join('')+'</div>'}).join(''):'<div class="empty">No links yet. Add one to keep it handy.</div>';
+  if(k==='kyra'&&isOwner())h+='<div class="bar" style="margin-top:26px"><h2 class="sec" style="margin:0">Reports</h2></div><div class="lks" style="margin-top:10px">'+[0,1].map(function(i){var t=tplGet(k,i);return '<div class="lkw" style="--c:'+P[k].c+'"><button class="lk tl" data-tpl="'+i+'" data-k="'+k+'"><span class="lt">'+(i+1)+'</span><span><b>'+esc(t.name)+'</b><small>Fills in today’s date</small></span></button></div>'}).join('')+'</div>';
+  h+='<div class="bar" style="margin-top:26px"><h2 class="sec" style="margin:0">Reference</h2>'+(isOwner()?'<label class="btn ghost" style="margin:0 0 0 auto;cursor:pointer">Add image<input type="file" accept="image/*" data-refadd="'+k+'" hidden></label>':'')+'</div>';
   h+=R.length?'<div class="refs">'+R.map(function(r){return '<button class="ref" data-ref="'+r.id+'" data-k="'+k+'"><img src="'+(r.builtin?BAIL:r.img)+'" alt=""><span>'+esc(r.title)+'</span></button>'}).join('')+'</div>':'<div class="empty">No reference images yet.</div>';
   return h+'<div style="height:12px"></div>';
 }
@@ -374,7 +374,7 @@ function openRef(id,k){
   var r=(ST.refs[k]||[]).filter(function(x){return x.id===id})[0];if(!r)return;curR={k:k,id:id};
   $('v-title').textContent=r.title;$('v-meta').textContent='Reference image';
   $('v-img').src=r.builtin?BAIL:r.img;$('v-img').hidden=false;$('v-img').classList.add('full');
-  $('v-notes').textContent='';$('v-edit').hidden=true;$('v-del').hidden=false;$('vdlg').showModal();
+  $('v-notes').textContent='';$('v-edit').hidden=true;$('v-del').hidden=!isOwner();$('vdlg').showModal();
 }
 $('v-del').onclick=function(){if(curR){ST.refs[curR.k]=ST.refs[curR.k].filter(function(x){return x.id!==curR.id});save();$('vdlg').close();route()}};
 document.addEventListener('click',function(e){
