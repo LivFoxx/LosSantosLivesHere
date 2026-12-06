@@ -288,7 +288,7 @@ function shrink(file,max,cb){
 
 var cur=null,curImg='';
 var $=function(i){return document.getElementById(i)};
-function showImg(){$('f-prev').hidden=!curImg;$('f-rm').hidden=!curImg||!isOwner();if(curImg)$('f-prev').src=curImg}
+function showImg(){$('f-prev').hidden=!curImg;$('f-rm').hidden=!curImg;if(curImg)$('f-prev').src=curImg}
 function openEv(id,date,who){
   var e=id?ST.ev.filter(function(x){return x.id===id})[0]:null;cur=e;curImg=e?e.img||'':'';
   $('dt').textContent=e?'Edit event':'New event';
@@ -297,7 +297,7 @@ function openEv(id,date,who){
   $('f-time').value=e?e.time||'':'';
   $('f-who').value=e?e.who:(who||'all');
   $('f-notes').value=e?e.notes||'':'';
-  $('f-img').value='';$('f-del').hidden=!e;showImg();var ow=isOwner();$('f-img').hidden=!ow;document.querySelector('label[for="f-img"]').hidden=!ow;
+  $('f-img').value='';$('f-del').hidden=!e;showImg();
   $('dlg').showModal();
 }
 $('f-img').onchange=function(){shrink(this.files[0],800,function(u){curImg=u;showImg()})};
