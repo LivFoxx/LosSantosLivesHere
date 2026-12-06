@@ -102,6 +102,7 @@ dialog h3{font-size:28px}
 .cev .cd{font-weight:700;white-space:nowrap}
 .cev .ct{color:var(--mute);white-space:nowrap}
 .cev .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[hidden]{display:none!important}
 .acts{flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px 16px;z-index:50;max-width:92vw;font-size:17px}
 .lockw{max-width:380px;margin:7vh auto;padding:26px;border:1px solid var(--line);border-top:4px solid var(--i);border-radius:8px;background:var(--card)}
@@ -208,8 +209,8 @@ var LOGO={"kyra": "data:image/webp;base64,UklGRiI8AABXRUJQVlA4WAoAAAAQAAAA5AAAGQ
 var ST={ev:[],notes:{},pics:{}};
 var MIG=0,dirty=false,pt=null,warned=false;
 function load(){
-  try{var v=JSON.parse(document.getElementById('site-data').textContent||'{}');if(v&&Object.keys(v).length){ST=Object.assign(ST,v);return}}catch(e){}
-  try{var o=JSON.parse(localStorage.getItem('lsHub')||'null');if(o){ST=Object.assign(ST,o);MIG=1}}catch(e){}
+  try{var v=JSON.parse(document.getElementById('site-data').textContent||'{}');if(v&&Object.keys(v).length)ST=Object.assign(ST,v);else{var o=JSON.parse(localStorage.getItem('lsHub')||'null');if(o){ST=Object.assign(ST,o);MIG=1}}}catch(e){}
+  try{var pd=JSON.parse(localStorage.getItem('lsHubPending')||'null');if(pd){ST=Object.assign(ST,pd);MIG=1}}catch(e){}
 }
 function save(){dirty=true;clearTimeout(pt);pt=setTimeout(persist,600)}
 function note(t){var n=$('toast');n.textContent=t;n.hidden=false;clearTimeout(note.t);note.t=setTimeout(function(){n.hidden=true},7000)}
@@ -217,9 +218,10 @@ function buildHtml(){var j=JSON.stringify(ST).replace(/</g,'\\u003c');return SRC
 async function persist(){
   if(!dirty)return;dirty=false;
   var art=null;try{art=window.claude?await claude.use('artifact'):null}catch(e){}
-  if(!art){if(!warned){warned=true;note('Changes last for this visit only. Open Home, Backup and download data.json to keep them.')}return}
+  if(!art){try{localStorage.setItem('lsHubPending',JSON.stringify(ST))}catch(e){note('Browser storage is full. Download data.json from Backup now.');return}if(!warned){warned=true;note('Saved in this browser. To keep it inside the site itself, open the site in Claude, or download data.json from Backup.')}return}
+  try{localStorage.removeItem('lsHubPending')}catch(e3){}
   try{await art.publish(buildHtml())}
-  catch(e){if(e&&e.code==='conflict')return;note('This view could not save your changes. Use Backup to download them.')}
+  catch(e){if(e&&e.code==='conflict')return;try{localStorage.setItem('lsHubPending',JSON.stringify(ST))}catch(e2){}note('Saved in this browser only. Use Backup to download your data.json.')}
 }
 function loadDataJson(){try{fetch('data.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(o){if(o&&o.app==='lsHub'&&o.data){ST=Object.assign({ev:[],notes:{},pics:{}},o.data);if(!validSess())setMe(null);route()}}).catch(function(){})}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -305,7 +307,7 @@ function shrink(file,max,cb){
 
 var cur=null,curImg='';
 var $=function(i){return document.getElementById(i)};
-function showImg(){$('f-prev').hidden=!curImg;$('f-rm').hidden=!curImg;if(curImg)$('f-prev').src=curImg}
+function showImg(){$('f-prev').hidden=!curImg;$('f-rm').hidden=!curImg;if(curImg)$('f-prev').src=curImg;else $('f-prev').removeAttribute('src')}
 function openEv(id,date,who){
   var e=id?ST.ev.filter(function(x){return x.id===id})[0]:null;cur=e;curImg=e?e.img||'':'';
   $('dt').textContent=e?'Edit event':'New event';
